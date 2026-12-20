@@ -37,7 +37,16 @@ jobs:
       - name: Import and export
         run: |
           /tmp/godot --headless --path godot --editor --import
-          /tmp/godot --headless --path godot --verbose --export-debug Android "$GITHUB_WORKSPACE/BattleZone3D.apk"
+          /tmp/godot --headless --path godot --verbose --export-pack Android "$GITHUB_WORKSPACE/game.pck"
+          python3 -c 'import zipfile; p="/home/runner/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk"; z=zipfile.ZipFile(p); print(z.read("AndroidManifest.xml")[:20])'
+          cp ~/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk /tmp/base.apk
+          mkdir -p /tmp/gameassets/assets
+          cp game.pck /tmp/gameassets/assets/game.pck
+          zip -d /tmp/base.apk "META-INF/*" || true
+          (cd /tmp/gameassets && zip -0 /tmp/base.apk assets/game.pck)
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 /tmp/base.apk /tmp/aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks /tmp/debug.keystore --ks-pass pass:android --key-pass pass:android --out BattleZone3D.apk /tmp/aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify BattleZone3D.apk
           test -s BattleZone3D.apk
       - uses: actions/upload-artifact@v4
         with:
